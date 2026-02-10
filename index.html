@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>너에게 하고 싶은 이야기</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --pink: #FFB6C1;
+            --coral: #FF7F50;
+            --soft-pink: #FFF0F5;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            background-color: var(--soft-pink);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; color: #444; overflow-x: hidden;
+        }
+
+        /* 배경 하트 설정 */
+        #bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .heart-bg { position: absolute; bottom: -50px; animation: floatUp linear forwards; opacity: 0.8; pointer-events: auto; cursor: pointer; user-select: none; }
+        @keyframes floatUp { 0% { transform: translateY(0) rotate(0deg); opacity: 0.8; } 100% { transform: translateY(-115vh) rotate(360deg); opacity: 0; } }
+        @keyframes scaleAndFade { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(4); opacity: 0; } }
+
+        /* 공통 섹션 스타일 */
+        .section { display: none; width: 90%; max-width: 500px; text-align: center; z-index: 5; animation: fadeIn 0.8s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        button { padding: 15px 30px; font-size: 1.1rem; border-radius: 30px; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .next-btn { background-color: var(--pink); color: white; margin-top: 20px; }
+
+        /* 사진 카드 */
+        .photo-card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .photo-card img { width: 100%; border-radius: 10px; }
+        .photo-caption { margin-top: 15px; font-size: 1.15rem; color: #555; line-height: 1.5; word-break: keep-all; }
+
+        /* 특별한 큰 사진 */
+        #special-photo-section img {
+            width: 100%; max-width: 600px; border: 8px solid white;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15); border-radius: 20px;
+        }
+        .special-text { font-size: 1.35rem; color: var(--coral); margin: 25px 0; font-weight: bold; line-height: 1.6; }
+
+        /* 퀴즈 & 버튼 그룹 */
+        .quiz-option { display: block; width: 100%; margin: 10px 0; background: white; border: 2px solid var(--pink); color: var(--coral); }
+        
+        /* 예/아니오 버튼 디자인 통일 및 배치 */
+        .btn-group { 
+            position: relative; 
+            display: flex; 
+            justify-content: center; 
+            gap: 60px; /* 버튼 사이 간격 멀게 설정 */
+            height: 150px; 
+            margin-top: 30px; 
+            align-items: flex-start;
+        }
+        .choice-btn {
+            background-color: var(--coral); 
+            color: white; 
+            width: 150px; /* 완벽히 동일한 가로 너비 */
+            height: 55px; /* 완벽히 동일한 세로 높이 */
+        }
+
+        /* 팝업 모달 */
+        .modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: white; padding: 30px; border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.2); text-align: center; z-index: 1000; width: 85%; max-width: 400px;
+        }
+        .winner-img { width: 150px; height: 150px; border-radius: 50%; margin: 15px 0; border: 4px solid var(--pink); object-fit: cover; }
+        input { padding: 12px; width: 80%; border-radius: 10px; border: 1px solid var(--pink); margin-top: 15px; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <div id="bg-container"></div>
+
+    <div id="intro-screen" class="section" style="display: flex; flex-direction: column; align-items: center;">
+        <h1>안녕? 말랑콩떡아! 👋</h1>
+        <p>둥둥 떠다니는 하트를 <b>세 개</b> 잡아볼래?<br>우리의 추억 상자가 열릴 거야!</p>
+        <p id="heart-count" style="font-size: 1.5rem; color: var(--coral); font-weight: bold; margin-top: 10px;">0 / 3 ❤️</p>
+    </div>
+
+    <div id="gallery-section" class="section">
+        <div id="photo-display"></div>
+    </div>
+
+    <div id="special-photo-section" class="section">
+        <img src="기대.jpg" alt="특별한 사진">
+        <p class="special-text">우리가 앞으로 만들어갈<br>추억들이 기대되지 않아? ✨</p>
+        <button class="next-btn" onclick="goToReady()">응! 너무 기대돼</button>
+    </div>
+
+    <div id="ready-section" class="section">
+        <h1 style="font-size: 3rem; color: var(--coral);">준비 됐어?</h1>
+        <p style="font-size: 1.2rem;">마지막 관문이 기다리고 있어!</p>
+        <button class="next-btn" style="background-color: var(--coral);" onclick="goToQuiz()">준비 완료!</button>
+    </div>
+
+    <div id="quiz-section" class="section">
+        <h2 style="color: var(--coral);">깜짝 퀴즈!</h2>
+        <p>우리가 함께 보낸 시간은 며칠일까요?</p>
+        <button class="quiz-option" onclick="checkQuiz(1)">1. 700일</button>
+        <button class="quiz-option" onclick="checkQuiz(2)">2. 800일</button>
+        <button class="quiz-option" onclick="checkQuiz(3)">3. 1000일</button>
+    </div>
+
+    <div id="proposal-section" class="section">
+        <h1 style="color: var(--coral); font-size: 2.5rem;">800일동안 한결같이 사랑해줘서 고마워 ❤️</h1>
+        <h2 style="font-size: 1.8rem;">나랑 결혼해줄래?</h2>
+        <div class="btn-group">
+            <button id="yes-btn" class="choice-btn" onclick="showConfirmPopup()">예!</button>
+            <button id="no-btn" class="choice-btn" onmouseover="moveButton()">아니오</button>
+        </div>
+    </div>
+
+    <div id="confirm-popup" class="modal">
+        <h3 style="color: red;">⚠️ 시스템 확인</h3>
+        <p><b>정말로</b> 결혼하시겠습니까?<br>이 결정은 취소할 수 없습니다.</p>
+        <button onclick="finalDecision()" style="background: var(--coral); color: white;">네, 확실합니다!</button>
+    </div>
+
+    <div id="result-modal" class="modal">
+        <div id="prize-content">
+            <h2 style="color: var(--coral);">🎊 축하합니다! 🎊</h2>
+            <p>이벤트 당첨 상품은 바로 <b>'말랑찹쌀떡'</b>입니다!</p>
+            <img src="경품.jpg" alt="내 사진" class="winner-img">
+            <p style="font-size: 0.9rem; color: #888;">경품을 받으실 주소를 적어주세요.</p>
+            <input type="text" id="address-input" placeholder="태현이 마음 속?">
+            <br><br>
+            <button onclick="submitAddress()" style="background: var(--pink); color: white;">완료</button>
+        </div>
+        <div id="shipping-content" style="display: none;">
+            <h1 style="font-size: 3rem;">🚚</h1>
+            <h2>배송 중입니다!</h2>
+            <p>세상에서 가장 사랑스러운 경품이<br>당신에게 달려가고 있어요~ ❤️</p>
+        </div>
+    </div>
+
+    <script>
+        // 요청하신 태현 님 전용 사진 데이터
+        const diaryData = [
+            { src: "프로포즈1.jpg", text: "우리의 첫 여행이자 100일 🐣" },
+            { src: "프로포즈2.jpg", text: "태현이의 첫 장거리 운전과 통영 여행 🌊" },
+            { src: "프로포즈3.jpg", text: "처음으로 같이 보낸 크리스마스 🎄" },
+            { src: "프로포즈4.jpg", text: "1주년 여행, 따뜻했던 촌캉스 🌠" },
+            { src: "프로포즈5.jpg", text: "함께 만들었던 멋진 도자기 🥣" },
+            { src: "프로포즈6.jpg", text: "태현이가 나에게 결혼하자고 말했던 날 💐" },
+            { src: "프로포즈7.jpg", text: "매일매일 즐거웠던 태현이와의 시간 😘" }
+        ];
+
+        let heartsCaught = 0;
+        let currentIndex = 0;
+        const bgContainer = document.getElementById('bg-container');
+
+        function createHeart(isClickable) {
+            const heart = document.createElement('div');
+            heart.classList.add('heart-bg');
+            heart.innerHTML = '❤';
+            const colors = ['#FFB6C1', '#FF7F50', '#FFFFFF'];
+            heart.style.color = colors[Math.floor(Math.random() * colors.length)];
+            heart.style.left = Math.random() * 90 + 'vw';
+            heart.style.fontSize = (Math.random() * 20 + 25) + 'px';
+            const duration = Math.random() * 4 + 4;
+            heart.style.animationDuration = duration + 's';
+            
+            if (isClickable) {
+                heart.onclick = () => {
+                    heart.style.animation = 'scaleAndFade 0.5s forwards';
+                    heartsCaught++;
+                    document.getElementById('heart-count').innerText = `${heartsCaught} / 3 ❤️`;
+                    if (heartsCaught >= 3) setTimeout(startJourney, 500);
+                };
+            } else { heart.style.pointerEvents = 'none'; }
+            
+            bgContainer.appendChild(heart);
+            setTimeout(() => heart.remove(), duration * 1000);
+        }
+
+        let introHeartInterval = setInterval(() => createHeart(true), 600);
+
+        function startJourney() {
+            clearInterval(introHeartInterval);
+            document.getElementById('intro-screen').style.display = 'none';
+            document.getElementById('gallery-section').style.display = 'block';
+            setInterval(() => createHeart(false), 800);
+            renderPhoto();
+        }
+
+        function renderPhoto() {
+            const display = document.getElementById('photo-display');
+            const data = diaryData[currentIndex];
+            display.innerHTML = `
+                <div class="photo-card">
+                    <img src="${data.src}" alt="추억">
+                    <p class="photo-caption">${data.text}</p>
+                    <button class="next-btn" onclick="nextStep()">
+                        ${currentIndex === diaryData.length - 1 ? '마지막 추억 확인' : '다음 추억 보기'}
+                    </button>
+                </div>
+            `;
+        }
+
+        function nextStep() {
+            if (currentIndex < diaryData.length - 1) {
+                currentIndex++;
+                renderPhoto();
+            } else {
+                document.getElementById('gallery-section').style.display = 'none';
+                document.getElementById('special-photo-section').style.display = 'block';
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.8 } });
+            }
+        }
+
+        function goToReady() {
+            document.getElementById('special-photo-section').style.display = 'none';
+            document.getElementById('ready-section').style.display = 'block';
+        }
+
+        function goToQuiz() {
+            document.getElementById('ready-section').style.display = 'none';
+            document.getElementById('quiz-section').style.display = 'block';
+        }
+
+        function checkQuiz(choice) {
+            if (choice === 2) {
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                document.getElementById('quiz-section').style.display = 'none';
+                document.getElementById('proposal-section').style.display = 'block';
+            } else { alert("땡! 다시 생각해봐요~ ❤️"); }
+        }
+
+        function showConfirmPopup() { document.getElementById('confirm-popup').style.display = 'block'; }
+        
+        function finalDecision() {
+            document.getElementById('confirm-popup').style.display = 'none';
+            document.getElementById('result-modal').style.display = 'block';
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
+        }
+
+        function submitAddress() {
+            if (document.getElementById('address-input').value.trim() === "") { alert("주소를 입력해주세요! ❤️"); return; }
+            document.getElementById('prize-content').style.display = 'none';
+            document.getElementById('shipping-content').style.display = 'block';
+        }
+
+        function moveButton() {
+            const btn = document.getElementById('no-btn');
+            const x = Math.random() * (window.innerWidth - 160);
+            const y = Math.random() * (window.innerHeight - 60);
+            btn.style.position = 'fixed'; btn.style.left = x + 'px'; btn.style.top = y + 'px';
+            btn.style.zIndex = '1000';
+        }
+    </script>
+</body>
+</html>
